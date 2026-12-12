@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: outmarket-check-queue
+    name: policy-check-queue
     runtime: node
     plan: free
     buildCommand: npm run build
