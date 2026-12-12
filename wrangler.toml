@@ -1,0 +1,11 @@
+name = "outmarket-check-queue"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+keep_vars = true
+[assets]
+directory = "./docs"
+binding = "ASSETS"
+# Secrets (never put these in this file):
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put ACCESS_CODE
+# Optional: ALLOWED_ORIGIN, DATA_URL, DATA_AUTH

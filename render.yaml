@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: outmarket-check-queue
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false
+      - key: DATA_URL
+        sync: false

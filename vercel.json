@@ -1,0 +1,4 @@
+{
+  "outputDirectory": "docs",
+  "functions": { "api/agent.js": { "maxDuration": 60 } }
+}

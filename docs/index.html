@@ -1,0 +1,330 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Policy check queue</title>
+<style>
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+:root{--bg:#F7F7F2;--card:#fff;--ink:#11233B;--ink2:#4B5B70;--ink3:#7D8A9B;--line:#DCE0E4;--stamp:#B3261E;--amb:#B26A00;--ok:#1F7A55;--soft:#EEF1F4;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.page{max-width:1240px;margin:0 auto;padding:24px 24px 56px}
+.top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:44ch}
+.nums{display:flex;gap:28px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--stamp)}.nums div span{font-size:13px;color:var(--ink2)}
+.stamp{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);font:700 11.5px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;transform:rotate(-3deg);letter-spacing:.02em;white-space:nowrap}
+.stamp.inf{border-color:var(--amb);color:var(--amb)}.stamp.soon,.stamp.later{border-color:var(--ink3);color:var(--ink2);transform:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:700}.s{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:960px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
+.cols>div{min-width:0}
+.tiers{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:4px 0 8px;background:var(--soft)}.tiers i{display:block;height:100%}
+.tlg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:10px}.tlg b{font:500 13px var(--mono);color:var(--ink)}.tlg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.q{width:100%;border-collapse:collapse;font-size:14.5px}.q th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 8px;border-bottom:1px solid var(--ink)}.q td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.q td.n,.q th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}.q tr.pl td{background:#F2F6FB}.q .sub{display:block;color:var(--ink2);font-size:13px}.q .why{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.qw{overflow-x:auto}.q{min-width:640px}
+.hot{display:grid;gap:8px}.hot div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14.5px}.hot .bar{grid-column:1/-1;height:6px;background:var(--soft);border-radius:3px}.hot .bar i{display:block;height:100%;background:var(--stamp);border-radius:3px}.hot .m{font:400 12.5px var(--mono);color:var(--ink2)}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--card)}.btn.pri{background:var(--ink);color:#fff;font-weight:700}.btn:disabled{opacity:.5}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password]{height:38px;border:1px solid var(--ink);background:#fff;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:#FBE4E1;color:#7B1E14;padding:8px 12px;border-radius:8px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--ink);border-radius:50%}
+.planout{display:none;margin-top:12px;border:1px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:15px}.planout ol{margin:6px 0;padding-left:20px}.planout li{margin:5px 0}
+details.conn{margin-top:10px;color:var(--ink2);font-size:14px}details.conn summary{cursor:pointer}details .row2{margin-top:8px}.small{font-size:13px;color:var(--ink3)}
+textarea{width:100%;height:80px;background:#fff;border:1px solid var(--ink);border-radius:8px;font:12px var(--mono);padding:8px}
+</style></head><body><div class="page">
+<div class="top"><h1 class="title">Policy check queue<small id="sub"></small></h1><div class="nums" id="nums"></div></div>
+<div class="cols"><div>
+ <div class="card"><h2>Check these first</h2><p class="s" id="qsub"></p><div class="tiers" id="tbar"></div><div class="tlg" id="tlg"></div><div class="qw" id="qt"></div></div>
+ </div><div>
+ <div class="card"><h2>Ask the agent</h2><p class="s" id="amode"></p>
+  <div class="row2"><input type="text" id="q" placeholder="Ask about this queue" aria-label="Question for the agent"></div>
+  <div class="row2" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="plan">Order the first 15</button></div>
+  <div class="agentmsg" id="amsg"></div><ul id="steps"></ul><div class="planout" id="planout"></div>
+  <details class="conn"><summary>Connect an agent backend</summary><div class="row2"><input type="text" id="apiurl" placeholder="https://your-backend.example" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details>
+  <p class="small" style="margin-top:10px">The agent reads the queue with tools, then orders policies inside each group. Policies in force 30 days or more without a check always stay on top. Days, premium and reviewers come from your export.</p></div>
+ <div class="card"><h2>Where checks find problems</h2><p class="s" id="hsub"></p><div class="hot" id="hot"></div></div>
+ <div class="card"><h2>Use your own policies</h2><p class="s">Paste a policy export. It needs a policy number and an effective date. It also uses insured, carrier, line, premium, status, date checked, reviewer and issues found when they are there. Headers can be in your own words.</p>
+  <textarea id="csv" placeholder="policy,insured,carrier,line,effective,premium,status,date checked,reviewer,issues found"></textarea>
+  <div class="row2" style="margin-top:8px"><button class="btn pri" id="load">Load</button><button class="btn" id="reset">Use the sample</button></div><p class="small" id="upmsg"></p></div>
+ </div></div>
+<script src="config.js"></script>
+<script>
+const DOMAIN=(function(){const module={exports:{}};const exports=module.exports;'use strict';
+// Policy check queue. An insurance agency has policies that were issued and still have not been checked against what was quoted.
+// This ranks the unchecked ones by how long the client has been exposed and how much is at stake, and shows where checks keep finding
+// problems. Dates are compared with today. Every number comes from the uploaded export; nothing here is an estimate.
+const MS = 864e5;
+// How much a miss on this kind of policy tends to matter. A fixed table, shown to the reader, not learned.
+const LINES = {
+  gl: { label: 'General liability', w: 1.0 }, prop: { label: 'Property', w: 1.2 }, wc: { label: 'Workers comp', w: 1.1 }, auto: { label: 'Commercial auto', w: 1.1 },
+  umb: { label: 'Umbrella or excess', w: 1.4 }, cyber: { label: 'Cyber', w: 1.5 }, pl: { label: 'Professional liability', w: 1.5 }, bop: { label: 'Business owners', w: 1.0 }, other: { label: 'Other', w: 1.0 },
+};
+const TIERS = {
+  overdue: { rank: 0, label: 'In force 30+ days, unchecked', short: 'Overdue' },
+  inforce: { rank: 1, label: 'In force, unchecked', short: 'In force' },
+  soon: { rank: 2, label: 'Starts in the next 14 days', short: 'Starting soon' },
+  later: { rank: 3, label: 'Starts later', short: 'Later' },
+};
+const OVERDUE_DAYS = 30, SOON_DAYS = 14, MIN_N = 5;
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const dnum = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / MS) : null; };
+const dstr = n => new Date(n * MS).toISOString().slice(0, 10);
+function lineOf(t) {
+  t = String(t || '').toLowerCase();
+  return /umbrella|excess|\bumb\b/.test(t) ? 'umb' : /cyber/.test(t) ? 'cyber' : /professional|e&o|errors|\bpl\b/.test(t) ? 'pl' : /workers|\bwc\b|comp/.test(t) ? 'wc' : /auto|vehicle|fleet/.test(t) ? 'auto' : /bop|business owner/.test(t) ? 'bop' : /property|building|inland|marine|\bprop\b/.test(t) ? 'prop' : /general liab|\bgl\b|cgl|liability/.test(t) ? 'gl' : 'other';
+}
+function splitCSV(text) {
+  text = String(text || '').replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
+  const cnt = c => (first.match(new RegExp(c === '\t' ? '\t' : '\\' + c, 'g')) || []).length; const d = [',', '\t', ';'].sort((a, b) => cnt(b) - cnt(a))[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === d) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x.trim() !== '')) rows.push(row); row = []; if (rows.length > 60001) break; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some(x => x.trim() !== '')) rows.push(row); return rows;
+}
+function parseDate(v) {
+  v = String(v == null ? '' : v).trim(); if (!v) return '';
+  let y, m, d, a;
+  if ((a = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { y = +a[1]; m = +a[2]; d = +a[3]; }
+  else if ((a = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})/))) { m = +a[1]; d = +a[2]; y = +a[3]; if (y < 100) y += 2000; }
+  else return '';
+  const x = new Date(Date.UTC(y, m - 1, d)); if (x.getUTCFullYear() !== y || x.getUTCMonth() !== m - 1 || x.getUTCDate() !== d) return '';
+  return x.toISOString().slice(0, 10);
+}
+const SYN = {
+  id: ['policy', 'policynumber', 'policyno', 'policynum', 'policyid', 'pol', 'number'],
+  insured: ['insured', 'client', 'account', 'customer', 'namedinsured', 'accountname', 'insuredname'],
+  carrier: ['carrier', 'company', 'insurer', 'underwriter', 'writingcompany', 'carriername'],
+  line: ['line', 'lineofbusiness', 'lob', 'coverage', 'policytype', 'type', 'product', 'coveragetype'],
+  eff: ['effective', 'effectivedate', 'effdate', 'inception', 'start', 'startdate', 'policystart', 'inceptiondate'],
+  prem: ['premium', 'totalpremium', 'annualpremium', 'writtenpremium', 'prem'],
+  status: ['status', 'checkstatus', 'reviewstatus', 'policycheckstatus', 'state'],
+  checked: ['checked', 'checkeddate', 'datechecked', 'reviewdate', 'reviewed', 'revieweddate', 'completeddate', 'checkdate'],
+  reviewer: ['reviewer', 'checker', 'assignedto', 'owner', 'accountmanager', 'am', 'csr', 'assignee'],
+  issues: ['issues', 'issuesfound', 'errors', 'discrepancies', 'findings', 'issuecount'],
+};
+const LOOSE = { id: ['policy'], insured: ['insured', 'client', 'account'], carrier: ['carrier', 'insurer'], line: ['lineof', 'lob', 'coveragetype', 'policytype'], eff: ['effective', 'inception'], prem: ['premium'], status: ['status'], checked: ['checked', 'reviewdate'], reviewer: ['reviewer', 'assigned', 'checker'], issues: ['issue', 'discrep', 'error', 'finding'] };
+function mapColumns(header) {
+  const keys = header.map(h => String(h).toLowerCase().replace(/[^a-z0-9]/g, '')), used = new Set(), c = {};
+  Object.keys(SYN).forEach(f => { const i = keys.findIndex((k, j) => !used.has(j) && SYN[f].includes(k)); if (i >= 0) { c[f] = i; used.add(i); } });
+  Object.keys(LOOSE).forEach(f => { if (c[f] != null) return; const i = keys.findIndex((k, j) => !used.has(j) && k && LOOSE[f].some(w => k.includes(w))); if (i >= 0) { c[f] = i; used.add(i); } });
+  return c;
+}
+const DONE = /^(checked|reviewed|complete|completed|done|verified|ok|passed|clear|closed)/i, PENDING = /^(unchecked|pending|new|open|todo|to do|not checked|queued|waiting|)$/i, FOUND = /issue|error|discrep|correct|mismatch|fail|flag/i;
+function parsePolicies(csv) {
+  const rows = splitCSV(csv); if (rows.length < 2) return { error: 'The file needs a header row and at least one policy.' };
+  const header = rows[0].map(h => h.trim()), c = mapColumns(header);
+  const miss = [['id', 'a policy number column'], ['eff', 'an effective date column']].filter(x => c[x[0]] == null).map(x => x[1]);
+  if (miss.length) return { error: 'Missing ' + miss.join(' and ') + '. Found: ' + header.filter(Boolean).slice(0, 14).join(', ') + '.' };
+  const pols = [], seen = new Set(); let skipped = 0, badDate = 0;
+  rows.slice(1, 50001).forEach(r => {
+    const g = f => c[f] == null ? '' : String(r[c[f]] == null ? '' : r[c[f]]).trim();
+    const id = g('id'), eff = parseDate(g('eff'));
+    if (!id) { skipped++; return; } if (!eff) { badDate++; skipped++; return; } if (seen.has(id)) { skipped++; return; } seen.add(id);
+    const checkedOn = parseDate(g('checked')), st = g('status'), iss = g('issues'), issueN = /^\d+$/.test(iss) ? +iss : (FOUND.test(iss) ? 1 : 0);
+    const checked = !!checkedOn || (DONE.test(st) && !PENDING.test(st)) || FOUND.test(st) || issueN > 0;
+    const prem = parseFloat(g('prem').replace(/[^0-9.\-]/g, '')) || 0, ln = lineOf(g('line'));
+    pols.push({ id, insured: g('insured') || '(no name)', carrier: g('carrier') || 'Unknown carrier', line: ln, lineText: g('line'), eff, prem: Math.max(0, Math.round(prem)), checked, checkedOn, found: checked && (issueN > 0 || FOUND.test(st)), reviewer: g('reviewer') });
+  });
+  if (!pols.length) return { error: 'No policies could be read. Dates should look like 2026-12-01 or 12/1/2026.' };
+  const mapping = {}; Object.keys(c).forEach(f => { mapping[f] = header[c[f]]; });
+  return { policies: pols, skipped, badDate, mapping, labels: { id: 'policy number', insured: 'insured', carrier: 'carrier', line: 'line', eff: 'effective date', prem: 'premium', status: 'status', checked: 'date checked', reviewer: 'reviewer', issues: 'issues found' } };
+}
+function median(a) { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; }
+function analyze(pols, today) {
+  const t = dnum(today), unchecked = [], done = [];
+  pols.forEach(p => { (p.checked ? done : unchecked).push(p); });
+  // Where checks have found problems: carrier plus line when there are at least MIN_N checked policies, otherwise the carrier alone.
+  const grp = (keyf, list) => { const m = {}; list.forEach(p => { const k = keyf(p); (m[k] = m[k] || { n: 0, f: 0 }); m[k].n++; if (p.found) m[k].f++; }); return m; };
+  const byCL = grp(p => p.carrier + '|' + p.line, done), byC = grp(p => p.carrier, done);
+  const rateFor = p => { const a = byCL[p.carrier + '|' + p.line]; if (a && a.n >= MIN_N) return { rate: a.f / a.n, n: a.n, basis: 'carrier and line' }; const b = byC[p.carrier]; if (b && b.n >= MIN_N) return { rate: b.f / b.n, n: b.n, basis: 'carrier' }; return { rate: 0, n: 0, basis: '' }; };
+  const queue = unchecked.map(p => {
+    const e = dnum(p.eff), inForce = Math.max(0, t - e), until = Math.max(0, e - t), L = LINES[p.line] || LINES.other, hs = rateFor(p);
+    const tier = e > t ? (until <= SOON_DAYS ? 'soon' : 'later') : (inForce >= OVERDUE_DAYS ? 'overdue' : 'inforce');
+    const base = L.w * (p.prem / 1000 + 1) * (e <= t ? 1 + Math.min(inForce, 180) / 30 : 0.5), score = Math.round(base * (1 + hs.rate) * 10) / 10;
+    return { id: p.id, insured: p.insured, carrier: p.carrier, line: p.line, lineLabel: L.label, eff: p.eff, prem: p.prem, tier, inForce: e <= t ? inForce : 0, until: e > t ? until : 0, reviewer: p.reviewer, score, hotRate: Math.round(hs.rate * 100), hotN: hs.n, hotBasis: hs.basis };
+  }).sort((a, b) => TIERS[a.tier].rank - TIERS[b.tier].rank || b.score - a.score || a.id.localeCompare(b.id));
+  const tiers = {}; Object.keys(TIERS).forEach(k => { tiers[k] = { n: 0, prem: 0 }; }); queue.forEach(q => { tiers[q.tier].n++; tiers[q.tier].prem += q.prem; });
+  const hotCL = Object.keys(byCL).map(k => { const [carrier, line] = k.split('|'), v = byCL[k]; return { carrier, line, lineLabel: LINES[line].label, n: v.n, found: v.f, rate: Math.round(v.f / v.n * 100), waiting: queue.filter(q => q.carrier === carrier && q.line === line).length }; });
+  const hotC = Object.keys(byC).map(k => { const v = byC[k]; return { carrier: k, line: 'all', lineLabel: 'All lines', n: v.n, found: v.f, rate: Math.round(v.f / v.n * 100), waiting: queue.filter(q => q.carrier === k).length }; });
+  const hot = hotCL.concat(hotC).filter(h => h.n >= MIN_N && h.found > 0).sort((a, b) => b.rate - a.rate || b.n - a.n).slice(0, 6);
+  const turn = done.filter(p => p.checkedOn && dnum(p.checkedOn) != null).map(p => dnum(p.checkedOn) - dnum(p.eff)).filter(x => x >= 0);
+  const load = {}; queue.forEach(q => { if (q.reviewer) load[q.reviewer] = (load[q.reviewer] || 0) + 1; });
+  const reviewers = Object.keys(load).map(n => ({ name: n, open: load[n] })).sort((a, b) => b.open - a.open);
+  const exposed = queue.filter(q => q.tier === 'overdue' || q.tier === 'inforce');
+  return { today, total: pols.length, checked: done.length, unchecked: queue.length, queue, tiers, hot, reviewers, unassigned: queue.filter(q => !q.reviewer).length,
+    exposedPrem: exposed.reduce((s, q) => s + q.prem, 0), exposedN: exposed.length, medianDays: median(turn), foundTotal: done.filter(p => p.found).length };
+}
+// Spreads the first policies in the queue across the reviewers named in the file, fewest open first. Done by the server, not the model.
+function assign(queue, reviewers, limit) {
+  const names = reviewers.map(r => r.name); if (names.length < 2) return {}; const load = {}; reviewers.forEach(r => { load[r.name] = r.open; }); const out = {};
+  queue.slice(0, limit).forEach(q => { if (q.reviewer) { out[q.id] = q.reviewer; return; } const n = names.slice().sort((a, b) => load[a] - load[b] || a.localeCompare(b))[0]; out[q.id] = n; load[n]++; });
+  return out;
+}
+const why = q => (q.tier === 'overdue' || q.tier === 'inforce' ? 'In force ' + q.inForce + ' day' + (q.inForce === 1 ? '' : 's') + ' with no check' : 'Starts in ' + q.until + ' day' + (q.until === 1 ? '' : 's')) + ', ' + money(q.prem) + ' premium, ' + q.lineLabel.toLowerCase() + (q.hotRate ? '. Past checks on ' + q.carrier + ' found problems on ' + q.hotRate + '% of ' + q.hotN + ' checks' : '');
+function makeSample(today) {
+  const T = dnum(today || '2026-12-11'); let s = 20261211; const R = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, pick = a => a[Math.floor(R() * a.length)];
+  const carriers = ['Keystone Mutual', 'Harborline', 'Summit Specialty', 'Pioneer Casualty', 'Northgate'], lines = ['General liability', 'Property', 'Workers comp', 'Commercial auto', 'Umbrella', 'Cyber', 'Business owners'];
+  const names = ['Alder Street Bakery', 'Brightwater Dental', 'Coastline Plumbing', 'Dunmore Logistics', 'Evergreen Pediatrics', 'Foxglove Studios', 'Granite Peak Builders', 'Halsey Auto Body', 'Ironwood Fitness', 'Juniper Pharmacy', 'Kestrel Roofing', 'Lakeview Hotel', 'Maple Court Apartments', 'Northfield Farms', 'Orchard Tech', 'Pinecrest Veterinary', 'Quarry Road Cafe', 'Redfern Printing', 'Sable Law Group', 'Tidewater Marine'];
+  const rows = [['Policy Number', 'Insured', 'Carrier', 'Line of business', 'Effective', 'Premium', 'Status', 'Date checked', 'Reviewer', 'Issues found']], rev = ['Dana', 'Marcus', 'Priya'];
+  for (let i = 0; i < 64; i++) {
+    const carrier = pick(carriers), line = pick(lines), eff = T + Math.floor(R() * 150) - 120, prem = Math.round((2 + R() * 40) * 500), name = pick(names) + (i > 19 ? ' ' + (i % 4 + 2) : ''), id = 'POL-' + (30100 + i);
+    const doneRate = eff < T - 45 ? 0.85 : eff < T ? 0.45 : 0.1; let status = 'Unchecked', cd = '', rv = '', iss = '';
+    if (R() < doneRate) { const gap = 2 + Math.floor(R() * 20), ce = Math.min(T, eff + gap); status = 'Checked'; cd = dstr(ce); rv = pick(rev); const bad = (carrier === 'Keystone Mutual' && /Property|liability/.test(line)) ? 0.55 : 0.1; iss = R() < bad ? String(1 + Math.floor(R() * 3)) : '0'; if (iss !== '0') status = 'Issues found'; }
+    else if (R() < 0.4) rv = pick(rev);
+    rows.push([id, name, carrier, line, dstr(eff), prem, status, cd, rv, iss]);
+  }
+  return rows.map(r => r.map(x => /[",\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(',')).join('\n') + '\n';
+}
+const SAMPLE_TODAY = '2026-12-11';
+function prepare(body) {
+  body = body || {}; let pols = body.policies, today = String(body.today || '');
+  if (!Array.isArray(pols) || !pols.length) { const p = parsePolicies(makeSample(SAMPLE_TODAY)); pols = p.policies; today = SAMPLE_TODAY; }
+  if (pols.length > 50000) return { error: 'More than 50,000 policies.' };
+  pols = pols.map(p => ({ id: String(p.id || '').slice(0, 60), insured: String(p.insured || '').slice(0, 80), carrier: String(p.carrier || '').slice(0, 60), line: LINES[p.line] ? p.line : lineOf(p.lineText || p.line), lineText: String(p.lineText || ''), eff: parseDate(p.eff), prem: Math.max(0, Math.round(+p.prem || 0)), checked: !!p.checked, checkedOn: parseDate(p.checkedOn), found: !!p.found, reviewer: String(p.reviewer || '').slice(0, 40) })).filter(p => p.id && p.eff);
+  if (!pols.length) return { error: 'No valid policies in that request.' };
+  if (dnum(today) == null) today = SAMPLE_TODAY;
+  return { ctx: { policies: pols, today, rules: analyze(pols, today) } };
+}
+module.exports = { LINES, TIERS, OVERDUE_DAYS, SOON_DAYS, MIN_N, money, dnum, dstr, parseDate, splitCSV, mapColumns, parsePolicies, analyze, assign, why, makeSample, SAMPLE_TODAY, prepare, lineOf };
+
+;return module.exports})();
+const AGENT=(function(){const module={exports:{}};const exports=module.exports;const require=function(n){return /domain/.test(n)?DOMAIN:{makeClient:function(){throw new Error("no model in the browser")}}};'use strict';
+// The agent reads the unchecked policies with tools and decides the order inside each tier. It can only name policies that are in the queue.
+// Policies already in force for 30 days or more without a check always stay ahead of newer ones. Premiums, days, reviewers and the
+// reason the rules gave are calculated from the export; the model supplies its order and a one-sentence reason.
+const { makeClient } = require('./llm'); const D = require('./domain');
+const PLAN_SIZE = 15;
+const TOOLS = [
+  { name: 'get_summary', description: 'Counts of policies checked and unchecked, premium in force without a check, and the typical days from effective date to check.', input_schema: { type: 'object', properties: {} } },
+  { name: 'list_queue', description: 'Unchecked policies in rule order: id, insured, carrier, line, tier, days in force or days until start, premium, reviewer. Optionally one tier: overdue, inforce, soon, later.', input_schema: { type: 'object', properties: { tier: { type: 'string', enum: Object.keys(D.TIERS) }, limit: { type: 'integer' } } } },
+  { name: 'get_policy', description: 'One unchecked policy and how often past checks on its carrier found problems.', input_schema: { type: 'object', properties: { policy: { type: 'string' } }, required: ['policy'] } },
+  { name: 'carrier_stats', description: 'Carriers and lines where past checks found problems, with how many unchecked policies are waiting on each.', input_schema: { type: 'object', properties: {} } },
+  { name: 'submit_plan', description: 'Submit once. "order" is a list of {policy, reason}: policy is an id from list_queue, reason is one plain sentence. "summary" is one plain sentence. If a question was asked, put the answer in "answer".', input_schema: { type: 'object', properties: { order: { type: 'array', items: { type: 'object', properties: { policy: { type: 'string' }, reason: { type: 'string' } }, required: ['policy'] } }, summary: { type: 'string' }, answer: { type: 'string' } }, required: ['order'] } },
+];
+const SYSTEM = `You help an account manager at an insurance agency decide which policies to check first. A policy check compares the issued policy with what was quoted and sold. Unchecked policies leave the client exposed to a coverage mistake, and the agency to an errors and omissions claim.
+
+Rules:
+- Read the summary and the queue with the tools before you decide. Use carrier_stats to see where past checks found problems.
+- Only name policies that list_queue returned.
+- Policies in force for 30 days or more without a check stay at the top whatever their premium. After those, favour in-force policies, then ones starting soon.
+- Premiums and days come from the export. Never estimate a number yourself.
+- Plain language, no exclamation marks. Finish by calling submit_plan once.`;
+function runTool(name, input, ctx) {
+  input = input || {}; const A = ctx.rules;
+  if (name === 'get_summary') return { as_of: A.today, policies: A.total, checked: A.checked, unchecked: A.unchecked, unchecked_in_force: A.exposedN, premium_in_force_without_check: A.exposedPrem, median_days_effective_to_check: A.medianDays, checks_that_found_problems: A.foundTotal, tiers: Object.keys(A.tiers).map(k => ({ tier: k, label: D.TIERS[k].label, policies: A.tiers[k].n, premium: A.tiers[k].prem })) };
+  if (name === 'list_queue') { const lim = Math.max(1, Math.min(+input.limit || 25, 40)); return { policies: A.queue.filter(q => !input.tier || q.tier === input.tier).slice(0, lim).map(q => ({ policy: q.id, insured: q.insured, carrier: q.carrier, line: q.lineLabel, tier: q.tier, days_in_force: q.inForce, days_until_start: q.until, premium: q.prem, reviewer: q.reviewer || 'unassigned' })), total_unchecked: A.unchecked }; }
+  if (name === 'get_policy') { const q = A.queue.find(x => x.id === String(input.policy)); return q ? { policy: q.id, insured: q.insured, carrier: q.carrier, line: q.lineLabel, effective: q.eff, tier: q.tier, days_in_force: q.inForce, days_until_start: q.until, premium: q.prem, reviewer: q.reviewer || 'unassigned', past_checks_found_problems_percent: q.hotRate, past_checks_counted: q.hotN, basis: q.hotBasis || 'not enough past checks' } : { error: 'No unchecked policy with that id.' }; }
+  if (name === 'carrier_stats') return { hotspots: A.hot.map(h => ({ carrier: h.carrier, line: h.lineLabel, checked: h.n, found_problems: h.found, percent: h.rate, unchecked_waiting: h.waiting })) };
+  return { error: 'Unknown tool.' };
+}
+const describe = (n, i, o) => n === 'get_summary' ? 'Read ' + o.policies + ' policies' : n === 'list_queue' ? 'Read ' + (o.policies || []).length + ' of ' + (o.total_unchecked || 0) + ' unchecked policies' : n === 'get_policy' ? 'Looked at ' + (i.policy || '?') : n === 'carrier_stats' ? 'Read ' + (o.hotspots || []).length + ' carrier problem rates' : n;
+function assemble(ctx, ids, reasons, source, summary, answer) {
+  const A = ctx.rules, by = {}; A.queue.forEach(q => { by[q.id] = q; }); const asg = D.assign(A.queue.filter(q => ids.includes(q.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)), A.reviewers, PLAN_SIZE);
+  const items = ids.slice(0, PLAN_SIZE).map(id => { const q = by[id]; return { policy: q.id, insured: q.insured, carrier: q.carrier, line: q.lineLabel, tier: q.tier, tierLabel: D.TIERS[q.tier].short, prem: q.prem, inForce: q.inForce, until: q.until, assignee: asg[id] || q.reviewer || '', why: D.why(q), reason: reasons[id] || '' }; });
+  return { source, items, covered: items.reduce((s, i) => s + i.prem, 0), inForceCovered: items.filter(i => i.tier === 'overdue' || i.tier === 'inforce').length, summary, answer };
+}
+function order(ctx, rank) { return ctx.rules.queue.slice().sort((a, b) => D.TIERS[a.tier].rank - D.TIERS[b.tier].rank || ((rank[a.id] == null ? 9999 : rank[a.id]) - (rank[b.id] == null ? 9999 : rank[b.id])) || b.score - a.score).map(q => q.id); }
+function build(ctx, sub, source) {
+  sub = sub || {}; const known = new Set(ctx.rules.queue.map(q => q.id)), rank = {}, reasons = {};
+  (Array.isArray(sub.order) ? sub.order : []).forEach((x, i) => { const id = String(x && x.policy); if (known.has(id) && rank[id] == null) { rank[id] = i; reasons[id] = String(x.reason || '').slice(0, 200); } });
+  return assemble(ctx, order(ctx, rank), reasons, source, String(sub.summary || '').slice(0, 300), String(sub.answer || '').slice(0, 500));
+}
+function basePlan(ctx) { return assemble(ctx, order(ctx, {}), {}, 'rules', '', ''); }
+async function runAgent(o) {
+  const ctx = o.ctx, client = o.client || makeClient(o.llm, { fetchImpl: o.fetchImpl, sleep: o.sleep }), maxTurns = o.maxTurns || 9, A = ctx.rules;
+  client.start(SYSTEM, TOOLS, A.total + ' policies as of ' + A.today + '; ' + A.unchecked + ' unchecked.\n\n' + (o.question ? 'Question from the account manager: ' + String(o.question).slice(0, 400) + '\n\n' : '') + 'Read the queue with the tools, then submit your plan.');
+  const trace = [], usage = { input: 0, output: 0 }; let sub = null;
+  for (let t = 0; t < maxTurns && !sub; t++) {
+    const x = await client.step(); usage.input += x.usage.input; usage.output += x.usage.output;
+    if (!x.calls.length) { client.nudge('Call submit_plan now.'); continue; }
+    const results = [];
+    for (const c of x.calls) {
+      if (c.name === 'submit_plan') { sub = c.input || {}; trace.push({ tool: 'submit_plan', note: 'Plan submitted' }); results.push({ id: c.id, content: 'Received.' }); continue; }
+      const out = runTool(c.name, c.input || {}, ctx); trace.push({ tool: c.name, input: c.input || {}, note: describe(c.name, c.input || {}, out) }); results.push({ id: c.id, content: JSON.stringify(out).slice(0, 5000) });
+    }
+    client.addResults(results);
+  }
+  if (!sub) { const b = basePlan(ctx); b.note = 'The agent did not finish, so this is the rule-based plan.'; return { plan: b, trace, usage }; }
+  return { plan: build(ctx, sub, 'agent'), trace, usage, model: client.label };
+}
+module.exports = { TOOLS, SYSTEM, PLAN_SIZE, runTool, basePlan, build, runAgent };
+
+;return module.exports})();
+
+const D=DOMAIN,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=ds=>new Date(D.dnum(ds)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+let data,A,api='',planIds=null,planReason={},planAsg={};
+function load(d){data=d;A=D.analyze(d.policies,d.today);planIds=null;planReason={};planAsg={};$('planout').style.display='none';$('steps').innerHTML='';paint()}
+function stampFor(q){return q.tier==='overdue'?'<span class="stamp">UNCHECKED '+q.inForce+'d</span>':q.tier==='inforce'?'<span class="stamp inf">UNCHECKED '+q.inForce+'d</span>':'<span class="stamp '+q.tier+'">Starts in '+q.until+'d</span>'}
+function queue(){let rows=A.queue;if(planIds){const by={};rows.forEach(r=>by[r.id]=r);rows=planIds.map(i=>by[i]).filter(Boolean)}
+ else rows=rows.slice(0,15);
+ $('qt').innerHTML=rows.length?'<table class="q"><thead><tr><th>Policy</th><th>Status</th><th class="n">Premium</th><th>Who</th></tr></thead><tbody>'+rows.map(q=>'<tr'+(planIds?' class="pl"':'')+'><td><b>'+esc(q.insured)+'</b><span class="sub">'+esc(q.id)+' · '+esc(q.carrier)+' · '+esc(q.lineLabel)+'</span>'+(planReason[q.id]?'<span class="why">'+esc(planReason[q.id])+'</span>':(q.hotRate?'<span class="why">Past checks on '+esc(q.carrier)+' found problems on '+q.hotRate+'% of '+q.hotN+' checks</span>':''))+'</td><td>'+stampFor(q)+'</td><td class="n">'+D.money(q.prem)+'</td><td>'+esc(planAsg[q.id]||q.reviewer||'unassigned')+'</td></tr>').join('')+'</tbody></table>':'<p class="s">Every policy in this file has been checked.</p>'}
+function paint(){const t=A.tiers,n=A.unchecked,col={overdue:'#B3261E',inforce:'#B26A00',soon:'#7D8A9B',later:'#C9D0D8'};
+ $('sub').textContent='A policy check compares what was issued with what was sold. This ranks the ones still waiting, as of '+fmt(A.today)+'.';
+ $('nums').innerHTML='<div><b class="r">'+D.money(A.exposedPrem)+'</b><span>premium in force with no check</span></div><div><b>'+t.overdue.n+'</b><span>in force 30+ days, unchecked</span></div><div><b>'+(A.total?Math.round(A.checked/A.total*100):0)+'%</b><span>of '+A.total+' policies checked</span></div>'+(A.medianDays!=null?'<div><b>'+A.medianDays+' days</b><span>typical effective date to check</span></div>':'');
+ $('tbar').innerHTML=n?Object.keys(D.TIERS).map(k=>'<i style="width:'+(t[k].n/n*100)+'%;background:'+col[k]+'"></i>').join(''):'';
+ $('tlg').innerHTML=Object.keys(D.TIERS).map(k=>'<span><i style="background:'+col[k]+'"></i><b>'+t[k].n+'</b> '+esc(D.TIERS[k].label.toLowerCase())+'</span>').join('');
+ $('qsub').textContent=planIds?'In the agent’s order. Policies in force 30 days or more stay above newer ones.':'The first 15 of '+n+' unchecked, in force longest and highest premium first.';
+ $('hsub').textContent=A.hot.length?'Share of past checks that found something, by carrier. Only where at least '+D.MIN_N+' policies were checked.':'No carrier has '+D.MIN_N+' or more checked policies with a problem, so there is nothing to rank yet.';
+ $('hot').innerHTML=A.hot.map(h=>'<div><span><b>'+esc(h.carrier)+'</b>'+(h.line==='all'?'':' · '+esc(h.lineLabel))+'</span><b class="m">'+h.rate+'%</b><span class="m">'+h.found+' of '+h.n+' checks found problems, '+h.waiting+' waiting</span><span class="bar"><i style="width:'+h.rate+'%"></i></span></div>').join('');
+ queue()}
+async function setApi(u){api=(u||'').replace(/\/+$/,'');$('apiurl').value=api;const a=$('amode');if(!api){a.textContent='Rule-based in your browser. Connect a backend and an AI agent orders the queue.';$('code').style.display='none';return}
+ try{const j=await(await fetch(api+'/api/agent')).json();$('code').style.display=j.needsCode?'':'none';a.textContent=j.enabled?'AI agent on ('+j.provider+', '+j.model+'). It reads the queue and orders it.':'Backend connected, but no model key is set there. You get the rule-based order.'}catch(e){a.textContent='Could not reach that backend. Check the address.'}}
+$('conbtn').onclick=()=>{const u=$('apiurl').value.trim();try{localStorage.setItem('pq_api',u)}catch(e){}setApi(u)};
+function planPaint(P){let h='';if(P.answer)h+='<div><b>Answer:</b> '+esc(P.answer)+'</div>';if(P.summary)h+='<div style="margin-top:6px">'+esc(P.summary)+'</div>';
+ h+='<ol>'+P.items.map(i=>'<li><b>'+esc(i.insured)+'</b> ('+esc(i.policy)+'): '+esc(i.why)+(i.assignee?'. Assign to '+esc(i.assignee):'')+'.'+(i.reason?' '+esc(i.reason):'')+'</li>').join('')+'</ol><div>These '+P.items.length+' policies carry <b>'+D.money(P.covered)+'</b> in premium, '+P.inForceCovered+' of them already in force.</div>';
+ const el=$('planout');el.innerHTML=h;el.style.display='block';planIds=P.items.map(i=>i.policy);planReason={};planAsg={};P.items.forEach(i=>{planReason[i.policy]=i.reason;planAsg[i.policy]=i.assignee});queue();$('qsub').textContent='In the agent’s order. Policies in force 30 days or more stay above newer ones.'}
+const body=()=>({policies:data.policies,today:data.today,question:$('q').value,code:$('code').value});
+$('plan').onclick=async()=>{const msg=$('amsg');msg.style.display='none';$('steps').innerHTML='';$('planout').style.display='none';
+ if(!api){planPaint(AGENT.basePlan({policies:data.policies,today:data.today,rules:A}));msg.textContent='This is the rule-based order. Connect an agent backend to have an AI agent check it.';msg.style.display='block';return}
+ $('plan').disabled=true;$('plan').textContent='Reading the queue…';
+ try{const r=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body())}),j=await r.json();
+  if(!r.ok){msg.textContent=r.status===401?'Wrong or missing access code.':(j.error||'The backend refused the request.');msg.style.display='block'}
+  else{$('steps').innerHTML=(j.trace||[]).map(s=>'<li>'+esc(s.note)+'</li>').join('');planPaint(j.plan);if(j.error){msg.textContent=j.error+' Showing the rule-based order.';msg.style.display='block'}}
+ }catch(e){msg.textContent='Could not reach the backend.';msg.style.display='block'}
+ $('plan').disabled=false;$('plan').textContent='Order the first 15'};
+$('load').onclick=()=>{const u=D.parsePolicies($('csv').value);if(u.error){$('upmsg').textContent=u.error;return}const nw=new Date(),td=nw.getFullYear()+'-'+String(nw.getMonth()+1).padStart(2,'0')+'-'+String(nw.getDate()).padStart(2,'0');load({today:td,policies:u.policies});$('upmsg').textContent='Loaded '+u.policies.length+' policies'+(u.skipped?', skipped '+u.skipped:'')+'. Read: '+Object.keys(u.mapping).map(k=>u.labels[k]+' from “'+u.mapping[k]+'”').join(', ')+'. Dates are compared with today, '+fmt(td)+'.'};
+$('reset').onclick=()=>{load({today:D.SAMPLE_TODAY,policies:D.parsePolicies(D.makeSample(D.SAMPLE_TODAY)).policies});$('upmsg').textContent=''};
+(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('pq_api',q)}else if(!u)u=localStorage.getItem('pq_api')||''}catch(e){}if(!u){fetch(location.origin+'/api/agent').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.enabled==='boolean')setApi(location.origin)}).catch(function(){})}setApi(u);$('reset').click()})();
+(function intake(){
+ var NOUN='policy',KEY='pq',csv=document.getElementById('csv'),ld=document.getElementById('load'),rs=document.getElementById('reset'),um=document.getElementById('upmsg');
+ if(!csv||!ld)return;
+ var cols=(csv.getAttribute('placeholder')||'').replace(/,/g,', ');
+ var st=document.createElement('style');
+ st.textContent='#intake{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;max-width:1240px;margin:12px auto;padding:12px 16px;border:2px solid currentColor;border-radius:10px;box-sizing:border-box}#intake.drag{outline:4px dashed currentColor;outline-offset:3px}#intake .it{min-width:220px;flex:1 1 280px}#intake .it b{display:block;font-size:15px}#intake .it span{display:block;font-size:13px;opacity:.75;margin-top:2px}#intake .ir{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#intake input[type=url]{font:inherit;font-size:14px;padding:8px 10px;border:1.5px solid currentColor;border-radius:8px;background:transparent;color:inherit;width:min(250px,100%)}#intake .btn{cursor:pointer;display:inline-block}';
+ document.head.appendChild(st);
+ var bar=document.createElement('div');bar.id='intake';
+ bar.innerHTML='<div class="it"><b id="ititle">Sample data</b><span id="isub">This is an invented '+NOUN+' list. Upload your own CSV ('+cols+') and everything below runs on it. You can also drop a file anywhere on this page.</span></div><div class="ir"><label class="btn pri" for="ifile">Upload CSV</label><input id="ifile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><input id="ilink" type="url" placeholder="or a link to a CSV" aria-label="Link to a CSV"><button class="btn" id="igo" type="button">Load link</button><button class="btn" id="isamp" type="button" style="display:none">Use sample</button></div>';
+ var h=document.querySelector('header,.top,.hd');
+ if(h&&h.parentNode)h.parentNode.insertBefore(bar,h.nextSibling);else document.body.insertBefore(bar,document.body.firstChild);
+ var T=function(id){return document.getElementById(id)};
+ function lsget(k){try{return localStorage.getItem(KEY+'_'+k)||''}catch(e){return ''}}
+ function lsset(k,v){try{if(v)localStorage.setItem(KEY+'_'+k,v);else localStorage.removeItem(KEY+'_'+k)}catch(e){}}
+ function apply(text,label,src){
+  csv.value=text;ld.click();
+  var m=um?um.textContent:'',ok=/^Loaded/i.test(m);
+  if(ok){T('ititle').textContent=label;T('isub').textContent=m;T('isamp').style.display='';lsset('data',text.length<4e6?text:'');lsset('label',label);lsset('link',src||'')}
+  else{T('isub').textContent=m||'That file did not load. Check the columns.'}
+  return ok}
+ function readFile(f){if(!f)return;if(f.size>6e6){T('isub').textContent='That file is over 6 MB. Upload a smaller export.';return}
+  f.text().then(function(t){apply(t,f.name,'')}).catch(function(){T('isub').textContent='Could not read that file.'})}
+ function readLink(u){u=(u||'').trim();if(!/^https?:\/\//i.test(u)){T('isub').textContent='Paste a full link that starts with https://';return Promise.resolve(false)}
+  T('isub').textContent='Loading the link…';
+  return fetch(u).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text()}).then(function(t){if(/^\s*<(!doctype|html)/i.test(t)){T('isub').textContent='That link opens a web page, not a CSV. In Google Sheets use File, Share, Publish to web, then choose CSV.';return false}return apply(t,u.replace(/^https?:\/\//,'').slice(0,60),u)}).catch(function(){T('isub').textContent='The browser could not read that link. Publish the sheet as CSV (Google Sheets: File, Share, Publish to web) or upload the file instead.';return false})}
+ T('ifile').onchange=function(e){readFile(e.target.files[0]);e.target.value=''};
+ T('igo').onclick=function(){readLink(T('ilink').value)};
+ T('ilink').onkeydown=function(e){if(e.key==='Enter')readLink(T('ilink').value)};
+ T('isamp').onclick=function(){if(rs)rs.click();lsset('data','');lsset('label','');lsset('link','');T('ititle').textContent='Sample data';T('isub').textContent='Back on the invented '+NOUN+' list.';T('isamp').style.display='none';T('ilink').value=''};
+ ['dragenter','dragover'].forEach(function(n){document.addEventListener(n,function(e){if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0){e.preventDefault();bar.classList.add('drag')}})});
+ ['dragleave','drop'].forEach(function(n){document.addEventListener(n,function(e){if(n==='drop'||e.target===document||!e.relatedTarget)bar.classList.remove('drag')})});
+ document.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f){e.preventDefault();readFile(f)}});
+ var link=lsget('link'),saved=lsget('data'),label=lsget('label');
+ if(link){T('ilink').value=link;readLink(link).then(function(ok){if(!ok&&saved)apply(saved,label||'Saved file','')})}
+ else if(saved)apply(saved,label||'Saved file','');
+})();
+</script></body></html>
