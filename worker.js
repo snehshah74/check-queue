@@ -1,8 +1,9 @@
 // Cloudflare Worker entry. Serves the page from the assets binding and runs the agent API.
 // Secrets: wrangler secret put GROQ_API_KEY, then ACCESS_CODE (and DATA_URL / DATA_AUTH for a live scan feed).
-const { handle } = require('./lib/handler'); const { corsHeaders } = require('./lib/cors');
+import handlerLib from './lib/handler.js'; import corsLib from './lib/cors.js';
+const { handle } = handlerLib, { corsHeaders } = corsLib;
 const json = (o, env) => new Response(o.body === null ? null : JSON.stringify(o.body), { status: o.status, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, corsHeaders(env)) });
-module.exports = {
+export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/agent' || url.pathname === '/api/feed') {
