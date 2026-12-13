@@ -1,12 +1,14 @@
 services:
   - type: web
-    name: policy-check-queue
+    name: adoption-radar
     runtime: node
     plan: free
     buildCommand: npm run build
     startCommand: node server.js
     healthCheckPath: /healthz
     envVars:
+      - key: GEMINI_API_KEY
+        sync: false
       - key: GROQ_API_KEY
         sync: false
       - key: ACCESS_CODE

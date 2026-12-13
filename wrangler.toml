@@ -6,6 +6,6 @@ keep_vars = true
 directory = "./docs"
 binding = "ASSETS"
 # Secrets (never put these in this file):
-#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put GEMINI_API_KEY   (or GROQ_API_KEY)
 #   npx wrangler secret put ACCESS_CODE
 # Optional: ALLOWED_ORIGIN, DATA_URL, DATA_AUTH
