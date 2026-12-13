@@ -16,5 +16,5 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end('Not found'); }
   res.setHeader('content-type', MIME[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(res);
 });
-if (require.main === module) server.listen(process.env.PORT || 3000, () => console.log('Grade check on http://localhost:' + (process.env.PORT || 3000)));
+if (require.main === module) server.listen(process.env.PORT || 3000, () => console.log('Adoption Radar on http://localhost:' + (process.env.PORT || 3000)));
 module.exports = { server };

@@ -1,92 +1,112 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Policy check queue</title>
+<title>Adoption Radar · Policy Check adoption across agencies</title>
 <style>
 @font-face{font-family:DMS;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
 @font-face{font-family:DMS;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
 @font-face{font-family:DMS;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
 @font-face{font-family:DMM;src:url(fonts/dm-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
 @font-face{font-family:DMM;src:url(fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
-:root{--bg:#F7F7F2;--card:#fff;--ink:#11233B;--ink2:#4B5B70;--ink3:#7D8A9B;--line:#DCE0E4;--stamp:#B3261E;--amb:#B26A00;--ok:#1F7A55;--soft:#EEF1F4;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
+:root{--bg:#F7F7F2;--card:#fff;--ink:#11233B;--ink2:#4B5B70;--ink3:#7D8A9B;--line:#DCE0E4;--stamp:#B3261E;--amb:#B26A00;--ok:#1F7A55;--soft:#EEF1F4;--blue:#2F5D9B;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui)}
-button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.page{max-width:1240px;margin:0 auto;padding:24px 24px 56px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.page{max-width:1280px;margin:0 auto;padding:24px 24px 56px}
 .top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:44ch}
-.nums{display:flex;gap:28px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--stamp)}.nums div span{font-size:13px;color:var(--ink2)}
-.stamp{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);font:700 11.5px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;transform:rotate(-3deg);letter-spacing:.02em;white-space:nowrap}
-.stamp.inf{border-color:var(--amb);color:var(--amb)}.stamp.soon,.stamp.later{border-color:var(--ink3);color:var(--ink2);transform:none}
+.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:52ch}
+.nums{display:flex;gap:26px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--stamp)}.nums div b.a{color:var(--amb)}.nums div span{font-size:13px;color:var(--ink2)}
+.stamp{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);font:700 11px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;letter-spacing:.03em;white-space:nowrap;text-transform:uppercase}
+.stamp.slipping{border-color:var(--amb);color:var(--amb)}
+.tag{display:inline-block;font:500 11.5px/1 var(--mono);padding:3px 6px;border-radius:4px;background:var(--soft);color:var(--ink2);white-space:nowrap}.tag.ag{background:#E3ECF7;color:var(--blue)}.tag.ov{background:#FDF0DC;color:#7A4A00}.tag.na{background:#E2F2EA;color:var(--ok)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:700}.s{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
-.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:960px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}@media(max-width:980px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
 .cols>div{min-width:0}
-.tiers{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:4px 0 8px;background:var(--soft)}.tiers i{display:block;height:100%}
-.tlg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:10px}.tlg b{font:500 13px var(--mono);color:var(--ink)}.tlg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
-.q{width:100%;border-collapse:collapse;font-size:14.5px}.q th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 8px;border-bottom:1px solid var(--ink)}.q td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.q td.n,.q th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}.q tr.pl td{background:#F2F6FB}.q .sub{display:block;color:var(--ink2);font-size:13px}.q .why{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
-.qw{overflow-x:auto}.q{min-width:640px}
-.hot{display:grid;gap:8px}.hot div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14.5px}.hot .bar{grid-column:1/-1;height:6px;background:var(--soft);border-radius:3px}.hot .bar i{display:block;height:100%;background:var(--stamp);border-radius:3px}.hot .m{font:400 12.5px var(--mono);color:var(--ink2)}
-.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--card)}.btn.pri{background:var(--ink);color:#fff;font-weight:700}.btn:disabled{opacity:.5}
-.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password]{height:38px;border:1px solid var(--ink);background:#fff;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.chip{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:14px}.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+select{height:32px;border:1px solid var(--line);border-radius:16px;padding:0 10px;background:var(--card);font-size:14px}
+.q{width:100%;border-collapse:collapse;font-size:14.5px;min-width:640px}.q th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 8px;border-bottom:1px solid var(--ink)}.q td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.q tr.row{cursor:pointer}.q tr.row:hover td{background:#F6F8FB}.q tr.ag td{background:#F3F7FC}.q .sub{display:block;color:var(--ink2);font-size:13px}.q tr.det td{background:#FBFBF8;padding:12px 14px}
+.qw{overflow-x:auto}.spark{display:block}
+.det h3{margin:0 0 4px;font-size:14px}.det ul,.det ol{margin:0 0 10px;padding-left:20px;font-size:14px}.det .msg{white-space:pre-wrap;border-left:3px solid var(--ink);padding:6px 10px;background:#fff;font-size:14px;margin:4px 0 8px}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--card)}.btn.pri{background:var(--ink);color:#fff;font-weight:700}.btn:disabled{opacity:.5}.btn.sm{height:30px;font-size:13px;padding:0 10px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password],input[type=url]{height:38px;border:1px solid var(--ink);background:#fff;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
 .agentmsg{display:none;margin-top:8px;background:#FBE4E1;color:#7B1E14;padding:8px 12px;border-radius:8px;font-size:14.5px}
-#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--ink);border-radius:50%}
-.planout{display:none;margin-top:12px;border:1px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:15px}.planout ol{margin:6px 0;padding-left:20px}.planout li{margin:5px 0}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--ink);border-radius:50%}#steps li.rej{color:#7B1E14}#steps li.rej:before{background:var(--stamp)}
+.planout{display:none;margin-top:12px;border:1px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:15px}
 details.conn{margin-top:10px;color:var(--ink2);font-size:14px}details.conn summary{cursor:pointer}details .row2{margin-top:8px}.small{font-size:13px;color:var(--ink3)}
+.own{display:grid;gap:6px}.own button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px}.own button:hover{background:#F6F8FB}.own .m{font:400 12.5px var(--mono);color:var(--ink2)}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin:-4px 0 8px}.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px}
 textarea{width:100%;height:80px;background:#fff;border:1px solid var(--ink);border-radius:8px;font:12px var(--mono);padding:8px}
 </style></head><body><div class="page">
-<div class="top"><h1 class="title">Policy check queue<small id="sub"></small></h1><div class="nums" id="nums"></div></div>
+<div class="top"><h1 class="title">Adoption Radar<small id="sub"></small></h1><div class="nums" id="nums"></div></div>
 <div class="cols"><div>
- <div class="card"><h2>Check these first</h2><p class="s" id="qsub"></p><div class="tiers" id="tbar"></div><div class="tlg" id="tlg"></div><div class="qw" id="qt"></div></div>
+ <div class="card"><h2>Agencies that need a look</h2><p class="s" id="lsub"></p>
+  <div class="filters" id="filters"><button class="chip" data-f="all" aria-pressed="true">All flagged</button><button class="chip" data-f="stalled" aria-pressed="false">Stalled</button><button class="chip" data-f="slipping" aria-pressed="false">Slipping</button><button class="chip" data-f="agent" aria-pressed="false">Looked at by the agent</button><select id="owner" aria-label="Account owner"><option value="">Every account owner</option></select></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>checks run a week</span><span><i style="background:#B9C3CF"></i>policies written a week</span></div>
+  <div class="qw" id="qt"></div></div>
  </div><div>
  <div class="card"><h2>Ask the agent</h2><p class="s" id="amode"></p>
-  <div class="row2"><input type="text" id="q" placeholder="Ask about this queue" aria-label="Question for the agent"></div>
-  <div class="row2" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="plan">Order the first 15</button></div>
+  <div class="row2"><input type="text" id="q" placeholder="For example: which of Dana Ruiz's agencies need a call this week?" aria-label="Question for the agent"></div>
+  <div class="row2" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="plan">Investigate the most urgent</button></div>
   <div class="agentmsg" id="amsg"></div><ul id="steps"></ul><div class="planout" id="planout"></div>
   <details class="conn"><summary>Connect an agent backend</summary><div class="row2"><input type="text" id="apiurl" placeholder="https://your-backend.example" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details>
-  <p class="small" style="margin-top:10px">The agent reads the queue with tools, then orders policies inside each group. Policies in force 30 days or more without a check always stay on top. Days, premium and reviewers come from your export.</p></div>
- <div class="card"><h2>Where checks find problems</h2><p class="s" id="hsub"></p><div class="hot" id="hot"></div></div>
- <div class="card"><h2>Use your own policies</h2><p class="s">Paste a policy export. It needs a policy number and an effective date. It also uses insured, carrier, line, premium, status, date checked, reviewer and issues found when they are there. Headers can be in your own words.</p>
-  <textarea id="csv" placeholder="policy,insured,carrier,line,effective,premium,status,date checked,reviewer,issues found"></textarea>
+  <p class="small" style="margin-top:10px">The rules flag what changed. The agent looks at each agency's trend, teams and peers, decides why, and drafts a plan and a note. The server refuses any reason the data does not support and any number that is not in the export. Nothing is sent to anyone.</p></div>
+ <div class="card"><h2>By account owner</h2><p class="s">Flagged agencies per owner. Click a name to filter the list.</p><div class="own" id="own"></div></div>
+ <div class="card"><h2>Use your own export</h2><p class="s">Paste a weekly usage export, one row per agency, team and week. It needs an agency, a week and checks run. It also uses account owner, team, seats, active users, policies written, checks reviewed, reviewers active and sync status when they are there. Headers can be in your own words.</p>
+  <textarea id="csv" placeholder="agency,account_owner,team,week,seats,active_users,policies_written,checks_run,checks_reviewed,reviewers_active,ams_sync"></textarea>
   <div class="row2" style="margin-top:8px"><button class="btn pri" id="load">Load</button><button class="btn" id="reset">Use the sample</button></div><p class="small" id="upmsg"></p></div>
  </div></div>
 <script src="config.js"></script>
 <script>
 /*BUNDLE*/
-const D=DOMAIN,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=ds=>new Date(D.dnum(ds)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
-let data,A,api='',planIds=null,planReason={},planAsg={};
-function load(d){data=d;A=D.analyze(d.policies,d.today);planIds=null;planReason={};planAsg={};$('planout').style.display='none';$('steps').innerHTML='';paint()}
-function stampFor(q){return q.tier==='overdue'?'<span class="stamp">UNCHECKED '+q.inForce+'d</span>':q.tier==='inforce'?'<span class="stamp inf">UNCHECKED '+q.inForce+'d</span>':'<span class="stamp '+q.tier+'">Starts in '+q.until+'d</span>'}
-function queue(){let rows=A.queue;if(planIds){const by={};rows.forEach(r=>by[r.id]=r);rows=planIds.map(i=>by[i]).filter(Boolean)}
- else rows=rows.slice(0,15);
- $('qt').innerHTML=rows.length?'<table class="q"><thead><tr><th>Policy</th><th>Status</th><th class="n">Premium</th><th>Who</th></tr></thead><tbody>'+rows.map(q=>'<tr'+(planIds?' class="pl"':'')+'><td><b>'+esc(q.insured)+'</b><span class="sub">'+esc(q.id)+' · '+esc(q.carrier)+' · '+esc(q.lineLabel)+'</span>'+(planReason[q.id]?'<span class="why">'+esc(planReason[q.id])+'</span>':(q.hotRate?'<span class="why">Past checks on '+esc(q.carrier)+' found problems on '+q.hotRate+'% of '+q.hotN+' checks</span>':''))+'</td><td>'+stampFor(q)+'</td><td class="n">'+D.money(q.prem)+'</td><td>'+esc(planAsg[q.id]||q.reviewer||'unassigned')+'</td></tr>').join('')+'</tbody></table>':'<p class="s">Every policy in this file has been checked.</p>'}
-function paint(){const t=A.tiers,n=A.unchecked,col={overdue:'#B3261E',inforce:'#B26A00',soon:'#7D8A9B',later:'#C9D0D8'};
- $('sub').textContent='A policy check compares what was issued with what was sold. This ranks the ones still waiting, as of '+fmt(A.today)+'.';
- $('nums').innerHTML='<div><b class="r">'+D.money(A.exposedPrem)+'</b><span>premium in force with no check</span></div><div><b>'+t.overdue.n+'</b><span>in force 30+ days, unchecked</span></div><div><b>'+(A.total?Math.round(A.checked/A.total*100):0)+'%</b><span>of '+A.total+' policies checked</span></div>'+(A.medianDays!=null?'<div><b>'+A.medianDays+' days</b><span>typical effective date to check</span></div>':'');
- $('tbar').innerHTML=n?Object.keys(D.TIERS).map(k=>'<i style="width:'+(t[k].n/n*100)+'%;background:'+col[k]+'"></i>').join(''):'';
- $('tlg').innerHTML=Object.keys(D.TIERS).map(k=>'<span><i style="background:'+col[k]+'"></i><b>'+t[k].n+'</b> '+esc(D.TIERS[k].label.toLowerCase())+'</span>').join('');
- $('qsub').textContent=planIds?'In the agent’s order. Policies in force 30 days or more stay above newer ones.':'The first 15 of '+n+' unchecked, in force longest and highest premium first.';
- $('hsub').textContent=A.hot.length?'Share of past checks that found something, by carrier. Only where at least '+D.MIN_N+' policies were checked.':'No carrier has '+D.MIN_N+' or more checked policies with a problem, so there is nothing to rank yet.';
- $('hot').innerHTML=A.hot.map(h=>'<div><span><b>'+esc(h.carrier)+'</b>'+(h.line==='all'?'':' · '+esc(h.lineLabel))+'</span><b class="m">'+h.rate+'%</b><span class="m">'+h.found+' of '+h.n+' checks found problems, '+h.waiting+' waiting</span><span class="bar"><i style="width:'+h.rate+'%"></i></span></div>').join('');
- queue()}
-async function setApi(u){api=(u||'').replace(/\/+$/,'');$('apiurl').value=api;const a=$('amode');if(!api){a.textContent='Rule-based in your browser. Connect a backend and an AI agent orders the queue.';$('code').style.display='none';return}
- try{const j=await(await fetch(api+'/api/agent')).json();$('code').style.display=j.needsCode?'':'none';a.textContent=j.enabled?'AI agent on ('+j.provider+', '+j.model+'). It reads the queue and orders it.':'Backend connected, but no model key is set there. You get the rule-based order.'}catch(e){a.textContent='Could not reach that backend. Check the address.'}}
-$('conbtn').onclick=()=>{const u=$('apiurl').value.trim();try{localStorage.setItem('pq_api',u)}catch(e){}setApi(u)};
-function planPaint(P){let h='';if(P.answer)h+='<div><b>Answer:</b> '+esc(P.answer)+'</div>';if(P.summary)h+='<div style="margin-top:6px">'+esc(P.summary)+'</div>';
- h+='<ol>'+P.items.map(i=>'<li><b>'+esc(i.insured)+'</b> ('+esc(i.policy)+'): '+esc(i.why)+(i.assignee?'. Assign to '+esc(i.assignee):'')+'.'+(i.reason?' '+esc(i.reason):'')+'</li>').join('')+'</ol><div>These '+P.items.length+' policies carry <b>'+D.money(P.covered)+'</b> in premium, '+P.inForceCovered+' of them already in force.</div>';
- const el=$('planout');el.innerHTML=h;el.style.display='block';planIds=P.items.map(i=>i.policy);planReason={};planAsg={};P.items.forEach(i=>{planReason[i.policy]=i.reason;planAsg[i.policy]=i.assignee});queue();$('qsub').textContent='In the agent’s order. Policies in force 30 days or more stay above newer ones.'}
-const body=()=>({policies:data.policies,today:data.today,question:$('q').value,code:$('code').value});
+const D=DOMAIN,$=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=ds=>ds?new Date(D.dnum(ds)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}):'';
+let ctx,upCsv=null,api='',P=null,filt='all',open=null,trace=[];
+const byId=()=>{const m={};ctx.rules.agencies.forEach(a=>m[a.id]=a);return m};
+function load(c,csv){ctx=c;upCsv=csv||null;P=AGENT.basePlan(ctx);open=null;$('planout').style.display='none';$('steps').innerHTML='';$('amsg').style.display='none';paint()}
+function spark(a){const r=a.series.run,p=a.series.policies,W=r.length,w=96,h=26,mx=Math.max(1,...r.map(x=>x||0),...p.map(x=>x||0)),pt=s=>s.map((v,i)=>(i*(w-2)/(W-1)+1).toFixed(1)+','+(h-2-(v||0)/mx*(h-4)).toFixed(1)).join(' '),rf=ctx.rules.recentFrom*(w-2)/(W-1)+1;
+ return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><rect x="'+rf+'" y="0" width="'+(w-rf)+'" height="'+h+'" fill="#EEF1F4"/>'+(p.some(x=>x!=null)?'<polyline fill="none" stroke="#B9C3CF" stroke-width="1.5" points="'+pt(p)+'"/>':'')+'<polyline fill="none" stroke="#11233B" stroke-width="1.8" points="'+pt(r)+'"/></svg>'}
+function reasonCell(i){let h='<b>'+esc(i.causeLabel)+'</b><span class="sub">';
+ h+=i.by==='agent'?'<span class="tag ag">agent, '+esc(i.confidence)+' confidence</span>':'<span class="tag">rules guess</span>';
+ if(i.overturned)h+=' <span class="tag ov">rules guessed '+esc((D.CAUSES[i.ruleGuess]||{label:'unclear'}).label.toLowerCase())+'</span>';
+ if(i.noAction)h+=' <span class="tag na">no retraining needed</span>';return h+'</span>'}
+function detail(i){let h='<div class="det"><h3>Why</h3><ul>'+i.evidence.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul><h3>Plan for '+esc(i.owner)+'</h3><ol>'+i.plan.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ol>';
+ if(i.message)h+='<h3>Draft note to the agency</h3><div class="msg" id="m_'+esc(i.id)+'">'+esc(i.message)+'</div><button class="btn sm" data-copy="'+esc(i.id)+'">Copy note</button> <span class="small">A draft only. Nothing is sent.</span>';
+ return h+'</div>'}
+function table(){const A=ctx.rules,m=byId(),own=$('owner').value;let rows=P.items.filter(i=>(filt==='all'||(filt==='agent'?i.by==='agent':i.status===filt))&&(!own||i.owner===own));
+ $('lsub').textContent=P.items.length?(P.source==='agent'?'The agent investigated '+P.investigated+' and changed the rules\' guess on '+P.overturned+'. The rest show the rules\' guess. Click a row for the plan and the note.':P.items.length+' of '+A.counts.agencies+' agencies flagged, most urgent first. Reasons are the rules\' first guess until the agent looks. Click a row for the plan.'):'No agency is flagged in this export.';
+ $('qt').innerHTML=rows.length?'<table class="q"><thead><tr><th>Agency</th><th>What changed</th><th>12 weeks</th><th>Likely reason</th></tr></thead><tbody>'+rows.slice(0,80).map(i=>{const a=m[i.id];return '<tr class="row'+(i.by==='agent'?' ag':'')+'" data-id="'+esc(i.id)+'" tabindex="0" aria-expanded="'+(open===i.id)+'"><td><b>'+esc(i.agency)+'</b><span class="sub">'+esc(i.owner)+' · '+i.seats+' seats</span></td><td><span class="stamp '+esc(i.status)+'">'+esc(i.status)+'</span><span class="sub">'+esc(i.flagText)+'</span></td><td>'+spark(a)+'</td><td>'+reasonCell(i)+'</td></tr>'+(open===i.id?'<tr class="det"><td colspan="4">'+detail(i)+'</td></tr>':'')}).join('')+'</tbody></table>'+(rows.length>80?'<p class="small">Showing 80 of '+rows.length+'. Filter by owner to see the rest.</p>':''):'<p class="small">Nothing matches this filter.</p>'}
+function paint(){const A=ctx.rules,c=A.counts;
+ $('sub').textContent='Where Policy Check adoption has stalled across '+c.agencies+' agencies, why, and what to do about it. Usage for the '+A.weeks.length+' weeks to '+fmt(A.today)+'.';
+ const ch=A.portfolioChange==null?null:Math.round(A.portfolioChange*100);
+ $('nums').innerHTML='<div><b class="r">'+c.stalled+'</b><span>stalled</span></div><div><b class="a">'+c.slipping+'</b><span>slipping</span></div><div><b>'+A.seatsAtRisk.toLocaleString('en-US')+'</b><span>seats at flagged agencies</span></div><div><b>'+A.backlog.toLocaleString('en-US')+'</b><span>checks run, not reviewed (4 wks)</span></div>'+(ch!=null?'<div><b>'+(ch>0?'+':'')+ch+'%</b><span>checks, last 4 weeks vs before</span></div>':'');
+ const sel=$('owner'),cur=sel.value;sel.innerHTML='<option value="">Every account owner</option>'+A.owners.map(o=>'<option'+(o.name===cur?' selected':'')+'>'+esc(o.name)+'</option>').join('');
+ $('own').innerHTML=A.owners.map(o=>'<button data-owner="'+esc(o.name)+'"><span><b>'+esc(o.name)+'</b></span><b class="m">'+(o.stalled+o.slipping)+' of '+o.agencies+'</b><span class="m">'+o.stalled+' stalled, '+o.slipping+' slipping, '+o.seatsAtRisk+' seats</span></button>').join('');
+ table()}
+$('filters').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));table()};
+$('owner').onchange=table;
+$('own').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('owner').value=b.dataset.owner;table();$('qt').scrollIntoView({behavior:'smooth',block:'start'})};
+$('qt').onclick=e=>{const c=e.target.closest('[data-copy]');if(c){const t=$('m_'+c.dataset.copy).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{c.textContent='Copied'}).catch(()=>{c.textContent='Select the text to copy'});return}
+ const r=e.target.closest('tr.row');if(!r)return;open=open===r.dataset.id?null:r.dataset.id;table()};
+$('qt').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr.row')){open=open===e.target.dataset.id?null:e.target.dataset.id;table()}};
+async function setApi(u){api=(u||'').replace(/\/+$/,'');$('apiurl').value=api;const a=$('amode');if(!api){a.textContent='Running on the rules in your browser. Connect a backend with a model key and the agent investigates.';$('code').style.display='none';return}
+ try{const j=await(await fetch(api+'/api/agent')).json();$('code').style.display=j.needsCode?'':'none';a.textContent=j.enabled?'Agent on ('+j.provider+', '+j.model+'). A run takes about a minute on a free tier.':'Backend connected, but no model key is set there. You get the rules\' guesses.'}catch(e){a.textContent='Could not reach that backend. Check the address.'}}
+$('conbtn').onclick=()=>{const u=$('apiurl').value.trim();try{localStorage.setItem('ar_api',u)}catch(e){}setApi(u)};
+function summary(p){let h='';if(p.answer)h+='<div><b>Answer:</b> '+esc(p.answer)+'</div>';if(p.summary)h+='<div style="margin-top:6px">'+esc(p.summary)+'</div>';
+ if(p.source==='agent')h+='<div style="margin-top:6px" class="small">Investigated '+p.investigated+' agencies. Changed the rules\' guess on '+p.overturned+'. Found '+p.noAction+' that need no retraining.</div>';if(p.note)h+='<div class="small" style="margin-top:6px">'+esc(p.note)+'</div>';
+ const el=$('planout');el.innerHTML=h;el.style.display=h?'block':'none'}
 $('plan').onclick=async()=>{const msg=$('amsg');msg.style.display='none';$('steps').innerHTML='';$('planout').style.display='none';
- if(!api){planPaint(AGENT.basePlan({policies:data.policies,today:data.today,rules:A}));msg.textContent='This is the rule-based order. Connect an agent backend to have an AI agent check it.';msg.style.display='block';return}
- $('plan').disabled=true;$('plan').textContent='Reading the queue…';
- try{const r=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body())}),j=await r.json();
+ if(!api){P=AGENT.basePlan(ctx);table();msg.textContent='These are the rules\' guesses. Connect an agent backend to have the agent investigate.';msg.style.display='block';return}
+ $('plan').disabled=true;$('plan').textContent='Investigating…';
+ try{const body={question:$('q').value,code:$('code').value};if(upCsv)body.csv=upCsv;
+  const r=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),j=await r.json();
   if(!r.ok){msg.textContent=r.status===401?'Wrong or missing access code.':(j.error||'The backend refused the request.');msg.style.display='block'}
-  else{$('steps').innerHTML=(j.trace||[]).map(s=>'<li>'+esc(s.note)+'</li>').join('');planPaint(j.plan);if(j.error){msg.textContent=j.error+' Showing the rule-based order.';msg.style.display='block'}}
+  else{$('steps').innerHTML=(j.trace||[]).map(s=>'<li'+(s.rejected?' class="rej"':'')+'>'+esc(s.note)+'</li>').join('');P=j.plan;filt=P.source==='agent'?'agent':'all';document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===filt));open=P.items[0]&&P.items[0].by==='agent'?P.items[0].id:null;table();summary(P);if(j.error){msg.textContent=j.error+' Showing the rules\' guesses.';msg.style.display='block'}}
  }catch(e){msg.textContent='Could not reach the backend.';msg.style.display='block'}
- $('plan').disabled=false;$('plan').textContent='Order the first 15'};
-$('load').onclick=()=>{const u=D.parsePolicies($('csv').value);if(u.error){$('upmsg').textContent=u.error;return}const nw=new Date(),td=nw.getFullYear()+'-'+String(nw.getMonth()+1).padStart(2,'0')+'-'+String(nw.getDate()).padStart(2,'0');load({today:td,policies:u.policies});$('upmsg').textContent='Loaded '+u.policies.length+' policies'+(u.skipped?', skipped '+u.skipped:'')+'. Read: '+Object.keys(u.mapping).map(k=>u.labels[k]+' from “'+u.mapping[k]+'”').join(', ')+'. Dates are compared with today, '+fmt(td)+'.'};
-$('reset').onclick=()=>{load({today:D.SAMPLE_TODAY,policies:D.parsePolicies(D.makeSample(D.SAMPLE_TODAY)).policies});$('upmsg').textContent=''};
-(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('pq_api',q)}else if(!u)u=localStorage.getItem('pq_api')||''}catch(e){}if(!u){fetch(location.origin+'/api/agent').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.enabled==='boolean')setApi(location.origin)}).catch(function(){})}setApi(u);$('reset').click()})();
+ $('plan').disabled=false;$('plan').textContent='Investigate the most urgent'};
+$('load').onclick=()=>{const t=$('csv').value,u=D.parseUsage(t);if(u.error){$('upmsg').textContent=u.error;return}const c=D.build(u.rows,'');load(c,t);const A=c.rules;
+ $('upmsg').textContent='Loaded '+u.rows.length+' rows for '+A.counts.agencies+' agencies over '+A.weeks.length+' weeks'+(u.skipped?', skipped '+u.skipped:'')+'. Read: '+Object.keys(u.mapping).map(k=>u.labels[k]+' from “'+u.mapping[k]+'”').join(', ')+'.'};
+$('reset').onclick=()=>{load(D.prepare({}).ctx,null);$('upmsg').textContent=''};
+(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('ar_api',q)}else if(!u)u=localStorage.getItem('ar_api')||''}catch(e){}if(!u){fetch(location.origin+'/api/agent').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.enabled==='boolean')setApi(location.origin)}).catch(function(){})}setApi(u);$('reset').click()})();
 (function intake(){
- var NOUN='policy',KEY='pq',csv=document.getElementById('csv'),ld=document.getElementById('load'),rs=document.getElementById('reset'),um=document.getElementById('upmsg');
+ var NOUN='usage',KEY='ar',csv=document.getElementById('csv'),ld=document.getElementById('load'),rs=document.getElementById('reset'),um=document.getElementById('upmsg');
  if(!csv||!ld)return;
  var cols=(csv.getAttribute('placeholder')||'').replace(/,/g,', ');
  var st=document.createElement('style');
